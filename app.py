@@ -12,6 +12,7 @@ os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
 import gradio as gr
 
 from generation import availability, compose, create, illustrate_local, warm_up
+from meter import PATTERNS
 
 
 class HaikuGenerator:
@@ -22,8 +23,8 @@ class HaikuGenerator:
         return create(prompt, style)
 
     @staticmethod
-    def compose_haiku(prompt, style, request: gr.Request):
-        poem, job = compose(prompt, style, request.headers.get("x-ip-token"))
+    def compose_haiku(prompt, style, pattern, request: gr.Request):
+        poem, job = compose(prompt, style, request.headers.get("x-ip-token"), pattern)
         # Gradio 4's simple SSE endpoint cannot serialize gr.JSON outputs.
         return poem, json.dumps(job)
 
@@ -61,6 +62,9 @@ class HaikuGenerator:
                     choices=["default", "Japanese", "oil painting"],
                     value="default",
                 )
+                pattern = gr.Radio(
+                    choices=list(PATTERNS), value="5-7-5", label="Syllables per line"
+                )
                 generate_button = gr.Button("Generate Haiku and Image")
                 haiku_output = gr.Textbox(label="Generated Haiku", interactive=False)
                 image_output = gr.Image()
@@ -80,7 +84,7 @@ class HaikuGenerator:
 
             write_button.click(
                 self.compose_haiku,
-                inputs=[prompt, style],
+                inputs=[prompt, style, pattern],
                 outputs=[haiku_output, job],
                 api_name="compose",
                 concurrency_limit=None,

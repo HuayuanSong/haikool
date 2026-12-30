@@ -26,7 +26,7 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(job["data"][0], VERSE + ", in Japanese art style")
             artist.assert_not_called()
             image = g.illustrate_local("A lake", VERSE, "Japanese")
-            writer.assert_called_once_with("A lake")
+            writer.assert_called_once_with("A lake", "5-7-5")
             self.assertIs(image, artist.return_value.draw.return_value)
             self.assertIn("boatman", artist.return_value.draw.call_args.args[0])
 
@@ -56,6 +56,22 @@ class GenerationTests(unittest.TestCase):
         ):
             self.assertEqual(g.compose("Lake", "default", "visitor"), (VERSE, {}))
             submit.assert_called_once()
+
+    def test_first_pass_runs_before_accepting_requests(self):
+        def warm_draw(_):
+            self.assertEqual(g.availability(), "loading")
+
+        with (
+            patch.object(g, "_model_state", "loading"),
+            patch.object(g, "_writer"),
+            patch.object(g, "_artist") as artist,
+            patch.object(g, "_sdxl_job") as remote,
+        ):
+            artist.return_value.draw.side_effect = warm_draw
+            g.warm_up()
+            artist.return_value.draw.assert_called_once()
+            remote.assert_not_called()
+            self.assertEqual(g.availability(), "ready")
 
     def test_writer_works_if_local_illustrator_fails_to_load(self):
         with (

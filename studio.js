@@ -28,12 +28,30 @@
     if (scene.getBoundingClientRect().top < 10)
       scene.scrollIntoView({ block: "center" });
   }
+  const selectedPattern = () => form.elements.namedItem("pattern").value;
+  const verse = get("poem");
+  function fitPoem() {
+    verse.style.fontSize = "";
+    const base = parseFloat(getComputedStyle(verse).fontSize);
+    if (verse.clientWidth > 0 && verse.scrollWidth > verse.clientWidth) {
+      verse.style.fontSize =
+        (base * (verse.clientWidth - 1)) / verse.scrollWidth + "px";
+    }
+  }
+  new ResizeObserver(fitPoem).observe(output);
+  document.fonts.ready.then(fitPoem);
+  form.querySelector(".hk-meter").onchange = () => {
+    if (index < examples.length) show(index);
+  };
   function show(next) {
     const list = lastResult ? [...examples, lastResult] : examples;
     index = (next + list.length) % list.length;
     const item = list[index],
       result = index === examples.length;
-    get("poem").textContent = item.poem;
+    const long = (result ? item.pattern : selectedPattern()) === "7-13-7";
+    output.classList.toggle("hk-long", long);
+    verse.textContent = long && !result ? item.longPoem : item.poem;
+    fitPoem();
     const source = result ? item.src : "./file=assets/" + item.image;
     get("open").hidden = !source;
     get("save").hidden = !source;
@@ -185,7 +203,12 @@
     try {
       const result = await new Promise((resolve, reject) => {
         stream.addEventListener("complete", (event) => resolve(event.data));
-        stream.onerror = () => reject(new Error("Generation failed"));
+        stream.onerror = (event) => {
+          const message = /quota|gpu time limit/i.test(event.data || "")
+            ? "gpu-quota"
+            : "generation-failed";
+          reject(new Error(message));
+        };
         abort = () => reject(signal.reason);
         signal.addEventListener("abort", abort, { once: true });
       });
@@ -243,12 +266,17 @@
   }
 
   async function illustrate(prompt, poem, style, job, signal) {
+    let reason = "Stable Diffusion XL couldn’t finish this image.";
     try {
       // Leave time for the CPU if the public GPU queue stalls.
       const budget = AbortSignal.any([signal, AbortSignal.timeout(24000)]);
       if (job?.event_id || job?.data) return await stableDiffusion(job, budget);
-    } catch {
+    } catch (error) {
       signal.throwIfAborted();
+      if (error.message === "gpu-quota")
+        reason = "The GPU quota has been reached.";
+      if (error.name === "TimeoutError")
+        reason = "Stable Diffusion XL took too long.";
     }
     const [image] = await call(
       "./call/illustrate_local",
@@ -259,8 +287,7 @@
     const url =
       "./file=" + image.path.split("/").map(encodeURIComponent).join("/");
     const picture = await loadPicture(url, signal);
-    picture.note =
-      "Stable Diffusion XL was unavailable. Illustrated with Hyper-SD.";
+    picture.note = reason + " Illustrated with Hyper-SD.";
     return picture;
   }
 
@@ -269,6 +296,7 @@
     if (pending || button.disabled) return;
     const prompt = scene.value.trim();
     const style = form.elements.namedItem("style").value;
+    const pattern = selectedPattern();
     if (!prompt) {
       get("error").textContent =
         "Add a scene or choose Surprise me to get started.";
@@ -294,7 +322,7 @@
     const timer = setTimeout(() => controller.abort(), 59500);
     try {
       const [text, jobJson] = await Promise.race([
-        call("./call/compose", [prompt, style], controller.signal),
+        call("./call/compose", [prompt, style, pattern], controller.signal),
         deadline,
       ]);
       if (typeof text !== "string" || !text.trim())
@@ -303,6 +331,7 @@
       if (lastResult?.src) URL.revokeObjectURL(lastResult.src);
       lastResult = {
         poem,
+        pattern,
         alt: "Illustration for " + poem.replace(/\s+/g, " "),
       };
       const picture = await Promise.race([
@@ -321,6 +350,11 @@
       clearInterval(clock);
       clearTimeout(timer);
       busy(false);
+      if (!lastResult?.src || !poem) {
+        button.disabled = true;
+        button.querySelector("span").textContent = "Checking availability…";
+        checkReady();
+      }
       if (poem) {
         show(examples.length);
         get(lastResult.src ? "open" : "copy").focus({ preventScroll: true });
@@ -330,7 +364,6 @@
         )
           output.scrollIntoView({ block: "start" });
       } else {
-        checkReady();
         scene.focus();
       }
     }

@@ -34,6 +34,13 @@
           <textarea id="hk-scene" maxlength="500" rows="3" placeholder="A quiet lake at sunrise, a single boat…" required aria-describedby="hk-error"></textarea>
           <button type="button" id="hk-clear" title="Clear scene" aria-label="Clear scene" hidden><svg aria-hidden="true"><use href="#glyph-close"/></svg></button>
         </div>
+        <fieldset class="hk-meter">
+          <legend>Syllables per line</legend>
+          <div class="hk-patterns">
+            <label><input type="radio" name="pattern" value="5-7-5" checked>5–7–5</label>
+            <label><input type="radio" name="pattern" value="7-13-7">7–13–7</label>
+          </div>
+        </fieldset>
         <fieldset>
           <legend>Image style</legend>
           <div class="hk-choices">
@@ -85,8 +92,8 @@ into a thin line.</p>
     <img width="42" height="42" src="./file=assets/sun.svg" alt="">
     <h2 id="hk-title">How it works</h2>
     <p>A haiku captures a moment in three short lines. Try a detail you can see, hear or feel, like rain tapping on a train window.</p>
-    <p>Choose an image style and select <strong>Create haiku</strong>. You can also press Enter to submit or Shift + Enter for a new line.</p>
-    <p>Qwen3 writes the poem, then Stable Diffusion XL illustrates it in your chosen style. If it’s unavailable, Hyper-SD draws the illustration instead. Generation takes up to one minute. You can browse examples while the generator is warming up.</p>
+    <p>Choose 5–7–5 or 7–13–7 syllables per line, pick an image style and select <strong>Create haiku</strong>. You can also press Enter to submit or Shift + Enter for a new line.</p>
+    <p>Qwen3 writes three lines in English. HaiKool checks each line against an American English pronunciation dictionary before Stable Diffusion XL illustrates the poem. If it’s unavailable, Hyper-SD draws the illustration instead. Generation takes up to one minute. You can browse examples while the generator is warming up.</p>
     <p>You can copy the poem or download the image. Save your favourites before leaving the page.</p>
   </dialog>
   <dialog id="hk-zoom" aria-label="Enlarged illustration">

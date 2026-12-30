@@ -1,23 +1,26 @@
 [
   {
-    "prompt":"A boatman crossing a still lake beneath the cherry blossoms at sunrise",
-    "style":"Japanese",
-    "image":"lake.webp",
-    "alt":"A red sun and drifting cherry petals reflected in the wake of a fishing boat.",
-    "poem":"A single ripple—\nthe boatman pulls the red sun\ninto a thin line."
+    "prompt": "A boatman crossing a still lake beneath the cherry blossoms at sunrise",
+    "style": "Japanese",
+    "image": "lake.webp",
+    "alt": "A red sun and drifting cherry petals reflected in the wake of a fishing boat.",
+    "poem": "A single ripple—\nthe boatman pulls the red sun\ninto a thin line.",
+    "longPoem": "One ripple across the lake—\neach stroke of the oar draws the red sun into a thread.\nThen the water lets it go."
   },
   {
-    "prompt":"A light in a snowy cabin window under a crescent moon",
-    "style":"default",
-    "image":"snow.webp",
-    "alt":"A cabin glows among snow-covered pines beneath the crescent moon.",
-    "poem":"Snow on the pine boughs—\none small square of amber light\nkeeps the mountain warm."
+    "prompt": "A light in a snowy cabin window under a crescent moon",
+    "style": "default",
+    "image": "snow.webp",
+    "alt": "A cabin glows among snow-covered pines beneath the crescent moon.",
+    "poem": "Snow on the pine boughs—\none small square of amber light\nkeeps the mountain warm.",
+    "longPoem": "Snow gathers on the pine boughs.\nThrough the dark a single window holds a square of gold.\nA moth taps against the glass."
   },
   {
-    "prompt":"A summer breeze in a field of poppies on the Danish coast",
-    "style":"oil painting",
-    "image":"meadow.webp",
-    "alt":"A white sail passes a windswept Danish cottage above a field of poppies.",
-    "poem":"Poppies by the sea—\none white sail above the grass\nmoves against the wind."
+    "prompt": "A summer breeze in a field of poppies on the Danish coast",
+    "style": "oil painting",
+    "image": "meadow.webp",
+    "alt": "A white sail passes a windswept Danish cottage above a field of poppies.",
+    "poem": "Poppies by the sea—\none white sail above the grass\nmoves against the wind.",
+    "longPoem": "Red poppies above the sea—\na white sail passes through a gap between the long grass.\nThen the wind closes the gap."
   }
 ]
