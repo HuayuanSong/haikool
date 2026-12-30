@@ -1,0 +1,23 @@
+[
+  {
+    "prompt":"A boatman crossing a still lake beneath the cherry blossoms at sunrise",
+    "style":"Japanese",
+    "image":"lake.webp",
+    "alt":"A red sun and drifting cherry petals reflected in the wake of a fishing boat.",
+    "poem":"A single ripple—\nthe boatman pulls the red sun\ninto a thin line."
+  },
+  {
+    "prompt":"A light in a snowy cabin window under a crescent moon",
+    "style":"default",
+    "image":"snow.webp",
+    "alt":"A cabin glows among snow-covered pines beneath the crescent moon.",
+    "poem":"Snow on the pine boughs—\none small square of amber light\nkeeps the mountain warm."
+  },
+  {
+    "prompt":"A summer breeze in a field of poppies on the Danish coast",
+    "style":"oil painting",
+    "image":"meadow.webp",
+    "alt":"A white sail passes a windswept Danish cottage above a field of poppies.",
+    "poem":"Poppies by the sea—\none white sail above the grass\nmoves against the wind."
+  }
+]

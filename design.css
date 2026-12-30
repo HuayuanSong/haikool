@@ -1,0 +1,883 @@
+@font-face {
+  font-family: HKText;
+  src: url("./file=assets/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: HKText;
+  src: url("./file=assets/fonts/dm-sans-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: HKText;
+  src: url("./file=assets/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: HKSerif;
+  src: url("./file=assets/fonts/newsreader-latin-400-normal.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: HKSerif;
+  src: url("./file=assets/fonts/newsreader-latin-400-italic.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: HKSerif;
+  src: url("./file=assets/fonts/newsreader-latin-600-normal.woff2")
+    format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+html,
+body,
+body.dark,
+gradio-app {
+  background: #f8f6ef !important;
+  color-scheme: light;
+}
+body .gradio-container {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.gradio-container .main,
+.gradio-container .contain,
+.gradio-container .wrap,
+.gradio-container .app {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+.gradio-container footer {
+  display: none !important;
+}
+#haikool-app {
+  padding: 0 !important;
+  background: none !important;
+  border: none !important;
+  overflow: visible !important;
+}
+#haikool {
+  --ink: #172d40;
+  --soft: #51606c;
+  --rule: #d8d6cb;
+  --red: #ba4028;
+  --rust: #a43926;
+  --serif: HKSerif, Georgia, serif;
+  --sans: HKText, system-ui, sans-serif;
+  font: 400 16px/1.5 var(--sans);
+  color: var(--ink);
+  text-align: left;
+  background-color: #f8f6ef;
+  background-image: url("./file=assets/paper.svg");
+  min-height: 100svh;
+  isolation: isolate;
+}
+#haikool *,
+#haikool *::before,
+#haikool *::after {
+  box-sizing: border-box;
+}
+#haikool * {
+  color: inherit;
+}
+#haikool
+  :where(
+    h1,
+    h2,
+    p,
+    header,
+    nav,
+    figure,
+    form,
+    fieldset,
+    legend,
+    textarea,
+    button,
+    label,
+    a
+  ) {
+  margin: 0;
+  border: none;
+  padding: 0;
+  letter-spacing: inherit;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  min-width: 0;
+}
+#haikool button,
+#haikool a {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: none;
+  line-height: 1.3;
+  min-height: 42px;
+}
+#haikool button:hover,
+#haikool a:hover {
+  color: var(--rust);
+}
+#haikool button:disabled {
+  cursor: wait;
+}
+#haikool :focus-visible {
+  outline: 3px solid #2969a0;
+  outline-offset: 4px;
+}
+#haikool [hidden] {
+  display: none !important;
+}
+#haikool svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+#haikool svg.hk-defs {
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+#haikool img {
+  display: block;
+  margin: 0;
+  border: 0;
+  max-width: 100%;
+}
+#haikool .hk-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto;
+  width: min(87%, 1250px);
+  min-height: 96px;
+  border-bottom: 1px solid var(--rule);
+}
+#haikool .hk-sign {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 600 36px/1 var(--serif);
+  letter-spacing: -0.06em;
+  padding-top: 7px;
+}
+#haikool .hk-sign img {
+  height: 46px;
+  width: 46px;
+  margin-top: -9px;
+}
+#haikool .hk-nav nav {
+  display: flex;
+  align-items: center;
+  gap: 27px;
+  font: 500 15.5px/1 var(--sans);
+}
+#haikool .hk-nav a {
+  gap: 4px;
+}
+#haikool .hk-nav a::before {
+  content: "";
+  height: 21px;
+  border-left: 1px solid #cacac1;
+  display: block;
+  margin-right: 22px;
+}
+#haikool .hk-nav a svg {
+  width: 17px;
+}
+#haikool .hk-main {
+  width: min(83%, 1150px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 46fr 54fr;
+  align-items: center;
+  gap: clamp(54px, 8.2vw, 126px);
+  padding: clamp(48px, 8.2vh, 100px) 0 62px;
+}
+#haikool .hk-main > * {
+  min-width: 0;
+}
+#haikool h1 {
+  font: 400 clamp(58px, 5.75vw, 86px)/0.99 var(--serif);
+  letter-spacing: -0.049em;
+}
+#haikool h1 em {
+  font: italic 400 1em var(--serif);
+  letter-spacing: -0.043em;
+  color: var(--red);
+}
+#haikool .hk-intro {
+  font: 400 clamp(17px, 1.35vw, 19px)/1.52 var(--sans);
+  color: #445465;
+  max-width: 23em;
+  letter-spacing: -0.012em;
+  margin: 15px 0 24px;
+  text-wrap: pretty;
+}
+#haikool .hk-topic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+#haikool .hk-topic label,
+#haikool legend {
+  font: 600 16px/1.5 var(--sans);
+}
+#haikool #hk-inspire {
+  font: 500 15px var(--sans);
+  color: var(--rust);
+  gap: 7px;
+}
+#haikool #hk-inspire:hover,
+#haikool #hk-try:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#haikool .hk-field {
+  background: #fffefa;
+  border: 1px solid #c9c9bd;
+  border-radius: 10px;
+  display: flex;
+  position: relative;
+}
+#haikool .hk-field:focus-within {
+  box-shadow: 0 0 0 3px #344c651a;
+  border-color: #344c65;
+}
+#haikool #hk-scene {
+  resize: vertical;
+  min-height: 99px;
+  white-space: pre-wrap;
+  display: block;
+  width: 100%;
+  padding: 14px 36px 14px 16px;
+  font: 400 17px/1.5 var(--sans);
+  box-shadow: none;
+  outline: 0;
+}
+#haikool #hk-scene::placeholder {
+  color: #69747c;
+  opacity: 1;
+}
+#haikool #hk-clear {
+  position: absolute;
+  right: 2px;
+  top: 3px;
+  min-height: 36px;
+  width: 35px;
+  color: var(--soft);
+}
+#haikool fieldset {
+  margin-top: 22px;
+}
+#haikool legend {
+  margin-bottom: 10px;
+}
+#haikool .hk-choices {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.25fr;
+  gap: 10px;
+}
+#haikool .hk-choices label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px;
+  position: relative;
+  background: #fffefa;
+  border: 1px solid #d3d2c8;
+  border-radius: 9px;
+  font: 500 15px/1.2 var(--sans);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+#haikool .hk-choices img {
+  width: clamp(32px, 3vw, 42px);
+  height: clamp(32px, 3vw, 42px);
+  border-radius: 5px;
+  flex: none;
+  object-fit: cover;
+}
+#haikool .hk-choices input {
+  position: absolute;
+  opacity: 0;
+  height: 1px;
+  width: 1px;
+}
+#haikool .hk-choices label:hover {
+  border-color: var(--ink);
+}
+#haikool .hk-choices label:has(input:checked) {
+  border-color: var(--red);
+  background: #fff5ee;
+  color: var(--rust);
+  box-shadow: 0 0 0 0.7px var(--red);
+  font-weight: 600;
+}
+#haikool .hk-choices label:has(input:focus-visible) {
+  outline: 3px solid #2969a0;
+  outline-offset: 3px;
+}
+#haikool #hk-create {
+  margin-top: 28px;
+  background: var(--red);
+  color: white;
+  min-height: 58px;
+  font: 600 18px var(--sans);
+  border-radius: 9px;
+  width: 100%;
+  gap: 11px;
+  transition:
+    background 0.16s ease,
+    transform 0.12s;
+}
+#haikool #hk-create svg {
+  width: 23px;
+  height: 23px;
+}
+#haikool #hk-create:hover {
+  background: #9e3320;
+}
+#haikool #hk-create:active {
+  transform: translateY(1px);
+}
+#haikool #hk-create:disabled {
+  background: #933b29;
+}
+#haikool .hk-hint {
+  margin-top: 13px;
+  font: 400 14px/1.5 var(--sans);
+  color: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+#haikool .hk-hint svg {
+  width: 16px;
+  height: 16px;
+}
+#haikool #hk-error {
+  font: 500 15px/1.4 var(--sans);
+  color: #a32e1b;
+  margin: 14px 0 -12px;
+}
+#haikool .hk-print {
+  position: relative;
+  border: 1px solid #e8e4d8;
+  background: #fffdf6 url("./file=assets/paper.svg");
+  padding: clamp(14px, 1.5vw, 22px);
+  box-shadow:
+    0 2px 3px #3433230a,
+    0 8px 18px #3a322310,
+    0 28px 55px -14px #50433122;
+}
+#haikool #hk-open {
+  width: 100%;
+  position: relative;
+  display: block;
+  cursor: zoom-in;
+  background: #f2efe9;
+  min-height: 0;
+}
+#haikool #hk-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  max-height: none;
+  object-position: center;
+}
+#haikool #hk-image.full {
+  aspect-ratio: auto;
+}
+#haikool #hk-open span {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: #fffcf2ee;
+  color: var(--ink);
+  border-radius: 50%;
+  padding: 10px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#haikool #hk-open:hover span,
+#haikool #hk-open:focus-visible span {
+  opacity: 1;
+}
+#haikool figcaption {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(143px, 12.6vw, 180px);
+  padding: 32px 32px 9px;
+}
+#haikool #hk-poem {
+  font: 400 clamp(20px, 1.85vw, 27px)/1.46 var(--serif);
+  letter-spacing: -0.018em;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  min-width: 0;
+}
+#haikool .hk-seal {
+  position: absolute;
+  right: 3.5%;
+  bottom: 8%;
+  width: 26px;
+  height: 39px;
+  transform: rotate(3deg);
+  stroke: none;
+}
+#haikool .hk-tools,
+#haikool #hk-paging,
+#haikool #hk-actions {
+  display: flex;
+  align-items: center;
+}
+#haikool .hk-tools {
+  justify-content: space-between;
+  padding: 0 4px;
+  margin-top: 22px;
+  font: 500 15px/1.3 var(--sans);
+}
+#haikool #hk-paging {
+  gap: 16px;
+}
+#haikool #hk-prev,
+#haikool #hk-next {
+  border: 1px solid #cbcabe;
+  border-radius: 50%;
+  width: 40px;
+  min-height: 40px;
+}
+#haikool #hk-prev:hover,
+#haikool #hk-next:hover {
+  background: #fffdf8;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+#haikool #hk-prev svg {
+  transform: rotate(180deg);
+}
+#haikool #hk-try svg {
+  transform: rotate(-90deg);
+}
+#haikool #hk-try {
+  gap: 6px;
+}
+#haikool #hk-actions {
+  gap: 20px;
+}
+#haikool #hk-status {
+  font: 500 14px/1.5 var(--sans);
+  color: var(--soft);
+  text-align: center;
+}
+#haikool #hk-status:not(:empty) {
+  margin-top: 12px;
+}
+#haikool .hk-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  position: absolute;
+  inset: 0;
+  background: #fffcf1ec;
+  font: 500 17px var(--sans);
+}
+#haikool .hk-spinner {
+  width: 22px;
+  height: 22px;
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: hkspin 0.8s linear infinite;
+}
+#haikool .hk-wait .hk-spinner {
+  color: var(--red);
+  width: 32px;
+  height: 32px;
+}
+@keyframes hkspin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+#haikool dialog {
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  border: 0;
+  color: var(--ink);
+  background: #fffcf4;
+  max-height: 90svh;
+  max-width: min(515px, 92vw);
+  padding: 36px;
+  border-radius: 10px;
+  font: 400 17px/1.6 var(--sans);
+  box-shadow: 0 14px 60px #1028384a;
+}
+#haikool dialog::backdrop {
+  background: #0b1e2bb8;
+}
+#haikool dialog h2 {
+  font: 400 39px/1.1 var(--serif);
+  letter-spacing: -0.04em;
+  margin: 22px 0 10px;
+}
+#haikool dialog p + p {
+  margin-top: 15px;
+}
+#haikool .hk-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 42px;
+  background: #fffdf6;
+  border-radius: 50%;
+}
+#haikool #hk-zoom {
+  padding: 0;
+  border-radius: 0;
+  max-width: min(94vw, 1500px);
+  background: none;
+}
+#haikool #hk-large {
+  max-height: 90svh;
+  max-width: 94vw;
+  object-fit: contain;
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  #haikool .hk-nav {
+    min-height: 78px;
+  }
+  #haikool .hk-main {
+    padding: 38px 0 42px;
+    max-width: 1090px;
+  }
+  #haikool h1 {
+    font-size: clamp(60px, 5vw, 73px);
+  }
+  #haikool .hk-intro {
+    margin: 10px 0 17px;
+  }
+  #haikool fieldset {
+    margin-top: 17px;
+  }
+  #haikool #hk-create {
+    margin-top: 21px;
+  }
+  #haikool figcaption {
+    min-height: 144px;
+  }
+  #haikool .hk-tools {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 1210px) {
+  #haikool .hk-main {
+    width: 88%;
+    gap: 5vw;
+    grid-template-columns: 47fr 53fr;
+  }
+  #haikool .hk-nav {
+    width: 90%;
+  }
+  #haikool .hk-choices {
+    gap: 8px;
+  }
+  #haikool .hk-choices label {
+    font-size: 14px;
+    gap: 7px;
+    padding: 7px;
+  }
+  #haikool .hk-tools {
+    padding: 0;
+    font-size: 14px;
+  }
+  #haikool #hk-actions {
+    gap: 14px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1260px) {
+  #haikool #hk-actions span {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  #haikool #hk-actions button {
+    width: 42px;
+  }
+  #haikool #hk-actions {
+    gap: 7px;
+  }
+}
+@media (max-width: 1020px) {
+  #haikool .hk-main {
+    gap: 4vw;
+    width: 91%;
+  }
+  #haikool .hk-nav {
+    width: 91%;
+  }
+  #haikool .hk-choices label {
+    flex-direction: column;
+    padding: 6px 6px 9px;
+  }
+  #haikool .hk-choices img {
+    width: 100%;
+    height: 44px;
+  }
+  #haikool #hk-actions span {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  #haikool #hk-actions button {
+    width: 42px;
+  }
+  #haikool #hk-actions {
+    gap: 7px;
+  }
+  #haikool #hk-paging {
+    gap: 10px;
+  }
+  #haikool .hk-seal {
+    width: 22px;
+    height: 33px;
+    right: 1%;
+  }
+  #haikool .hk-hint {
+    font-size: 13px;
+  }
+}
+@media (max-width: 800px) {
+  #haikool .hk-main {
+    grid-template-columns: 1fr;
+    width: min(90%, 560px);
+    padding: 38px 0 40px;
+    gap: 36px;
+  }
+  #haikool .hk-nav {
+    min-height: 72px;
+    width: min(90%, 620px);
+  }
+  #haikool .hk-sign {
+    font-size: 29px;
+    gap: 6px;
+  }
+  #haikool .hk-sign img {
+    width: 37px;
+    height: 37px;
+  }
+  #haikool .hk-nav nav {
+    gap: 16px;
+    font-size: 14px;
+  }
+  #haikool .hk-nav a::before {
+    margin-right: 12px;
+  }
+  #haikool h1 {
+    font-size: clamp(52px, 13vw, 68px);
+  }
+  #haikool .hk-intro {
+    margin: 10px 0 14px;
+    max-width: 25em;
+  }
+  #haikool #hk-scene {
+    min-height: 90px;
+    height: 92px;
+    font-size: 16px;
+  }
+  #haikool fieldset {
+    margin-top: 17px;
+  }
+  #haikool #hk-create {
+    margin-top: 21px;
+    min-height: 54px;
+  }
+  #haikool .hk-hint {
+    margin-top: 10px;
+  }
+  #haikool .hk-choices {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #haikool .hk-choices img {
+    height: 55px;
+  }
+  #haikool .hk-tools {
+    margin-top: 16px;
+  }
+  #haikool .hk-print {
+    padding: 13px;
+  }
+  #haikool #hk-output {
+    scroll-margin: 20px 0;
+  }
+  #haikool #hk-actions span {
+    position: initial;
+    clip-path: none;
+    width: auto;
+    height: auto;
+  }
+  #haikool #hk-actions button {
+    width: auto;
+  }
+  #haikool #hk-actions {
+    gap: 16px;
+  }
+  #haikool figcaption {
+    min-height: 132px;
+    padding: 22px 18px 5px;
+  }
+  #haikool .hk-seal {
+    bottom: 1%;
+    width: 19px;
+    height: 29px;
+  }
+  #haikool #hk-poem {
+    font-size: clamp(18px, 5.35vw, 24px);
+  }
+}
+@media (max-width: 485px) {
+  #haikool .hk-nav .hk-gh {
+    display: none;
+  }
+  #haikool #hk-actions span {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  #haikool #hk-actions button {
+    width: 42px;
+  }
+  #haikool .hk-tools {
+    font-size: 14px;
+  }
+  #haikool #hk-prev,
+  #haikool #hk-next {
+    width: 36px;
+    min-height: 36px;
+  }
+  #haikool #hk-paging {
+    gap: 8px;
+  }
+  #haikool #hk-try {
+    gap: 3px;
+  }
+}
+@media (max-width: 370px) {
+  #haikool .hk-choices label {
+    font-size: 13px;
+  }
+  #haikool .hk-hint svg {
+    display: none;
+  }
+  #haikool .hk-hint {
+    font-size: 12px;
+  }
+  #haikool .hk-tools {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 20px;
+  }
+  #haikool .hk-tools:has(#hk-paging[hidden]) {
+    justify-content: space-between;
+  }
+  #haikool #hk-scene {
+    padding-right: 28px;
+  }
+  #haikool .hk-topic label,
+  #haikool legend {
+    font-size: 15px;
+  }
+  #haikool h1 {
+    font-size: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #haikool * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#haikool .hk-choices svg {
+  display: none;
+  position: absolute;
+  left: 2px;
+  top: 3px;
+  border-radius: 100%;
+  background: var(--red);
+  color: white;
+  box-shadow: 0 0 0 1.5px #fff5ee;
+  width: 17px;
+  height: 17px;
+  padding: 2px;
+}
+#haikool .hk-choices input:checked ~ svg {
+  display: block;
+}
+#haikool .hk-choices label:has(input:disabled) {
+  cursor: wait;
+}
+#haikool .hk-tools button:disabled {
+  opacity: 0.55;
+}
+@media (forced-colors: active) {
+  #haikool .hk-choices input:checked ~ svg {
+    background: Highlight;
+    color: HighlightText;
+  }
+  #haikool .hk-choices label:has(input:checked) {
+    outline: 2px solid Highlight;
+  }
+  #haikool .hk-field:focus-within {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* The standalone Space has a floating toolbar. The embedded view does not. */
+@media (min-width: 768px) {
+  #haikool.hk-standalone .hk-nav {
+    padding-top: 52px !important;
+    min-height: 120px !important;
+  }
+}

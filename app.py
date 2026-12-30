@@ -1,87 +1,83 @@
 import os
+from base64 import b64encode
+from html import escape
+from pathlib import Path
+from threading import Thread
+
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "180")
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
+
 import gradio as gr
-from huggingface_hub import InferenceClient
+
+from generation import availability, create, warm_up
+
 
 class HaikuGenerator:
-    def __init__(self):
-        HUGGINGFACE_API_TOKEN = os.getenv("HUGGINGFACE_API_TOKEN")
-        self.text_client = InferenceClient(token=HUGGINGFACE_API_TOKEN, model="HuggingFaceH4/zephyr-7b-beta")
-        self.image_client = InferenceClient(token=HUGGINGFACE_API_TOKEN, model="stabilityai/stable-diffusion-xl-base-1.0")
-
-    def generate_haiku(self, prompt):
-        system_message = "You are a Haiku generator."
-        response = ""
-        
-        messages = [{"role": "system", "content": system_message},
-                    {"role": "user", "content": prompt}]
-        
-        # Get the chat completion response
-        message = self.text_client.chat_completion(
-            messages,
-            max_tokens=30,
-            stream=False,
-            temperature=0.7,
-            top_p=0.95,
-        )
-        
-        # Extract the generated content
-        response = message['choices'][0]['message']['content']
-        
-        return response.strip()
-
-    def text_to_image(self, prompt, style):
-        # Modify the prompt based on the selected style
-        if style == "Japanese":
-            prompt += ", in Japanese art style"
-        elif style == "oil painting":
-            prompt += ", in the style of an oil painting"
-        
-        image = self.image_client.text_to_image(prompt)
-        return image
+    @staticmethod
+    def generate_haiku_and_image(prompt, style):
+        if availability() != "ready":
+            raise gr.Error("The generator is warming up or in use.")
+        return create(prompt, style)
 
     def gradio_interface(self):
-        # Custom CSS to apply a Japanese-style font
-        custom_css = """
-            body {
-                font-family: 'Sawarabi Mincho', serif !important;
-            }
-            h1, h6 {
-                font-family: 'Sawarabi Mincho', serif !important;
-            }
-            .button {
-                font-family: 'Sawarabi Mincho', serif !important;
-            }
-        """
+        root = Path(__file__).resolve().parent
+        page = (root / "page.html").read_text(encoding="utf-8")
 
-        with gr.Blocks(theme='earneleh/paris', css=custom_css) as demo:
-            gr.HTML("""
-                <center><h1 style="color:#C73E3A">HaiKool - Haiku Poem and Image Generator</h1></center>""")
-            gr.HTML("""
-                <center><h6 style="color:#C73E3A">Generate a Haiku poem and an image based on it - Please note that loading time can be up to 1 minute.</h6></center>""")
-            
-            with gr.Column(elem_id="col-container"):
+        def embed_svg(name):
+            data = (root / "assets" / name).read_bytes()
+            return "data:image/svg+xml;base64," + b64encode(data).decode("ascii")
+
+        page = page.replace("./file=assets/sun.svg", embed_svg("sun.svg"))
+        css = (root / "design.css").read_text(encoding="utf-8")
+        css = css.replace("./file=assets/paper.svg", embed_svg("paper.svg"))
+        samples = (root / "assets/examples.json").read_text(encoding="utf-8")
+        page = page.replace("{{examples}}", escape(samples, quote=True))
+        with gr.Blocks(
+            title="HaiKool · Illustrated haiku",
+            theme=gr.themes.Base(font="sans-serif", font_mono="monospace"),
+            css=css,
+            js=str(root / "studio.js"),
+            analytics_enabled=False,
+            delete_cache=(3600, 3600),
+        ) as demo:
+            gr.HTML(page, elem_id="haikool-app")
+            # The custom controls and the public API share the same Gradio queue.
+            with gr.Column(visible=False):
+                prompt = gr.Textbox(label="Prompt")
+                style = gr.Dropdown(
+                    label="Select Image Style",
+                    choices=["default", "Japanese", "oil painting"],
+                    value="default",
+                )
+                generate_button = gr.Button("Generate Haiku and Image")
                 haiku_output = gr.Textbox(label="Generated Haiku", interactive=False)
                 image_output = gr.Image()
-            
-            with gr.Row(elem_id="col-container"):
-                with gr.Column():
-                    prompt = gr.Textbox(show_label=False, placeholder="Enter a prompt for the Haiku")
-                with gr.Column():
-                    style = gr.Dropdown(label="Select Image Style", choices=["default", "Japanese", "oil painting"], value="default")
-                with gr.Column():
-                    generate_button = gr.Button("Generate Haiku and Image", elem_classes="button")
+                check = gr.Button("Check availability")
+                status = gr.Textbox(label="Status")
 
-            # Define the function that integrates both steps: Haiku generation and image creation
-            def generate_haiku_and_image(prompt, style):
-                haiku = self.generate_haiku(prompt)
-                image = self.text_to_image(haiku, style)
-                return haiku, image
+            check.click(
+                availability,
+                inputs=[],
+                outputs=[status],
+                queue=False,
+                api_name="availability",
+            )
 
-            generate_button.click(generate_haiku_and_image, inputs=[prompt, style], outputs=[haiku_output, image_output])
-            prompt.submit(generate_haiku_and_image, inputs=[prompt, style], outputs=[haiku_output, image_output])
+            for event in (generate_button.click, prompt.submit):
+                event(
+                    self.generate_haiku_and_image,
+                    inputs=[prompt, style],
+                    outputs=[haiku_output, image_output],
+                    concurrency_id="haikool",
+                    concurrency_limit=None,
+                )
 
-        demo.launch(debug=True)
+        demo.queue(max_size=1)
+        Thread(target=warm_up, daemon=True).start()
+        demo.launch(allowed_paths=[str(root / "assets")])
+
 
 if __name__ == "__main__":
-    haiku_generator = HaikuGenerator()
-    haiku_generator.gradio_interface()
+    HaikuGenerator().gradio_interface()
