@@ -17,8 +17,8 @@ from transformers import CLIPTokenizerFast
 
 TEXT_MODEL = "OpenVINO/Qwen3-1.7B-int4-ov"
 TEXT_REVISION = "6f32d81e9deebeca30bb5490a7176cf4fa8c79e3"
-IMAGE_MODEL = "rupeshs/SDXL-Lightning-2steps-openvino-int8"
-IMAGE_REVISION = "347b21e571d7b8a716af83f64d68c5c028c51c56"
+IMAGE_MODEL = "rupeshs/hyper-sd-sdxl-1-step-openvino-int8"
+IMAGE_REVISION = "4911e54e31cf7207d49b0684a0d7f9bef01c0bf1"
 
 DECODER_MODEL = "rupeshs/taesdxl-openvino"
 DECODER_REVISION = "299351c6056dc4435def142e2fda503e7189cc6f"
@@ -107,16 +107,15 @@ def write_haiku(scene):
     raise ValueError("The writer did not return a three-line poem.")
 
 
-def _noise_schedule():
-    """Euler discrete, scaled-linear betas and trailing spacing for the two-step checkpoint."""
+def _lcm_coefficients():
+    """Signal and noise at t=999 for Hyper-SD's scaled-linear LCM schedule."""
     betas = np.linspace(np.sqrt(0.00085), np.sqrt(0.012), 1000) ** 2
-    alpha = np.cumprod(1 - betas)
-    sigmas = np.sqrt((1 - alpha) / alpha)
-    return np.array([sigmas[999], sigmas[499], 0], dtype=np.float32)
+    alpha = np.prod(1 - betas)
+    return np.float32(np.sqrt(alpha)), np.float32(np.sqrt(1 - alpha))
 
 
 class Illustrator:
-    """SDXL-Lightning, batch size one with no classifier-free guidance."""
+    """Hyper-SD, batch size one with no classifier-free guidance."""
 
     def __init__(self, path):
         core = ov.Core()
@@ -137,7 +136,7 @@ class Illustrator:
         ]
         self.unet = cpu("unet")
         self.decoder = cpu("vae_decoder", _download(DECODER_MODEL, DECODER_REVISION))
-        self.sigmas = _noise_schedule()
+        self.signal, self.noise = _lcm_coefficients()
 
     def _encode(self, prompt):
         # SDXL concatenates the two penultimate CLIP layers and uses the
@@ -158,7 +157,7 @@ class Illustrator:
         return np.concatenate(layers, axis=-1), encoded["text_embeds"]
 
     def draw(self, prompt):
-        width, height = 672, 448
+        width, height = 576, 384
         hidden, pooled = self._encode(prompt)
         conditioning = {
             "encoder_hidden_states": hidden,
@@ -168,20 +167,17 @@ class Illustrator:
             "time_ids": np.array([[1024, 1536, 0, 0, 832, 1216]], dtype=np.float32),
         }
         shape = (1, 4, height // 8, width // 8)
-        latent = (
-            np.random.default_rng().standard_normal(shape, dtype=np.float32)
-            * self.sigmas[0]
-        )
-        for i, t in enumerate((999, 499)):
-            sigma = self.sigmas[i]
-            epsilon = self.unet(
-                {
-                    **conditioning,
-                    "sample": latent / np.sqrt(sigma * sigma + np.float32(1)),
-                    "timestep": np.array([t], dtype=np.int64),
-                }
-            )[0]
-            latent += (self.sigmas[i + 1] - sigma) * epsilon
+        sample = np.random.default_rng().standard_normal(shape, dtype=np.float32)
+        epsilon = self.unet(
+            {
+                **conditioning,
+                "sample": sample,
+                "timestep": np.array([999], dtype=np.int64),
+            }
+        )[0]
+        # Single-step LCM predicts the clean latent directly. At t=999
+        # the skip weight is below 3e-9 and the output weight rounds to 1.
+        latent = (sample - self.noise * epsilon) / self.signal
         # TAESDXL consumes scaled SDXL latents directly (scaling factor 1).
         pixels = self.decoder([latent])[0][0]
         if not np.isfinite(pixels).all() or pixels.std() < 0.01:

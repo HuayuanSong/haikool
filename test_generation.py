@@ -1,7 +1,9 @@
 """Small offline regression tests. No downloads or inference required."""
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+import numpy as np
 
 import generation as g
 
@@ -75,11 +77,29 @@ class GenerationTests(unittest.TestCase):
         ):
             self.assertEqual(g.create("Lake", "oil painting"), (VERSE, None))
 
-    def test_two_step_scheduler(self):
-        a, b, c = g._noise_schedule()
-        self.assertAlmostEqual(a, 14.6146, places=3)
-        self.assertAlmostEqual(b, 1.6129, places=3)
-        self.assertEqual(c, 0)
+    def test_illustration_uses_one_denoising_pass(self):
+        artist = g.Illustrator.__new__(g.Illustrator)
+        artist._encode = Mock(return_value=(None, None))
+        artist.signal, artist.noise = g._lcm_coefficients()
+        artist.unet = Mock(side_effect=lambda inputs: [np.zeros_like(inputs["sample"])])
+        pixels = np.zeros((1, 3, 384, 576), dtype=np.float32)
+        pixels[:, 0] = 1
+        artist.decoder = Mock(return_value=[pixels])
+
+        image = artist.draw("A red sail")
+
+        self.assertEqual(image.size, (576, 384))
+        artist.unet.assert_called_once()
+        inputs = artist.unet.call_args.args[0]
+        self.assertEqual(inputs["sample"].shape, (1, 4, 48, 72))
+        self.assertEqual(inputs["timestep"].item(), 999)
+        latent = artist.decoder.call_args.args[0][0]
+        np.testing.assert_allclose(latent, inputs["sample"] / artist.signal)
+
+    def test_lcm_coefficients(self):
+        signal, noise = g._lcm_coefficients()
+        self.assertAlmostEqual(float(noise / signal), 14.6146, places=3)
+        self.assertAlmostEqual(float(noise**2 + signal**2), 1.0, places=6)
 
 
 if __name__ == "__main__":

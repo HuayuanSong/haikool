@@ -17,7 +17,7 @@ flowchart TD
         queue["One active request at a time"]
         writer["Qwen3 1.7B · INT4"]
         poem["Three-line poem"]
-        artist["SDXL-Lightning · two steps"]
+        artist["Hyper-SD · one step"]
         result["Illustrated haiku"]
         ui --> queue
         queue -->|Scene| writer --> poem
@@ -34,7 +34,7 @@ flowchart TD
 | Stage | Model | Role |
 | --- | --- | --- |
 | Poetry | [OpenVINO Qwen3-1.7B INT4](https://huggingface.co/OpenVINO/Qwen3-1.7B-int4-ov) | Write a short English poem in three lines. The prompt asks for a 5–7–5 syllable pattern, which is not guaranteed. |
-| Illustration | [SDXL-Lightning two-step INT8](https://huggingface.co/rupeshs/SDXL-Lightning-2steps-openvino-int8) | Combine the original scene, poem and style to render a 672 × 448 image using the [TAESDXL decoder](https://huggingface.co/rupeshs/taesdxl-openvino). |
+| Illustration | [Hyper-SD SDXL one-step INT8](https://huggingface.co/rupeshs/hyper-sd-sdxl-1-step-openvino-int8) | Combine the original scene, poem and style to render a 576 × 384 image using the [TAESDXL decoder](https://huggingface.co/rupeshs/taesdxl-openvino). |
 
 The examples are pre-made artwork. They are separate from generation and never substitute for failed requests. If an illustration fails, the app keeps the new poem available to copy. The app checks availability before enabling generation. Waking a sleeping Space, downloading weights and loading models can take longer than a minute. You can explore the examples while it starts. Only one generation runs at a time.
 
