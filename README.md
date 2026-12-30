@@ -6,39 +6,34 @@ Write a scene, choose an image style, and generate an illustrated haiku. You can
 
 ## How it works
 
-The Space runs both models on CPU using OpenVINO. The browser sends the scene and style to Gradio. The app does not use a paid inference API or require a Hugging Face token.
+HaiKool pairs Qwen3 with Stable Diffusion XL Base 1.0. The web app coordinates both steps with Gradio. No paid inference API or Hugging Face token is required.
 
 ```mermaid
 flowchart TD
-    reader["Browser · scene and image style"]
-    examples["Bundled examples"] -->|Optional starting prompt| reader
-    subgraph space["Hugging Face Space · CPU"]
-        ui["Gradio · HTML, CSS and JavaScript"]
-        queue["One active request at a time"]
+    examples["Bundled examples"] -->|Optional prompt| ui
+    ui["Browser · scene and image style"]
+    subgraph space["HaiKool · CPU · OpenVINO"]
         writer["Qwen3 1.7B · INT4"]
-        poem["Three-line poem"]
-        artist["Hyper-SD · one step"]
-        result["Illustrated haiku"]
-        ui --> queue
-        queue -->|Scene| writer --> poem
-        queue -->|Scene and style| artist
-        poem -->|Visual details| artist
-        artist -->|Image| result
-        poem --> result
-        result --> ui
+        backup["Hyper-SD · fallback"]
     end
-    reader -->|Create haiku or Enter| ui
-    ui -->|Poem and image| reader
+    ui -->|Scene| writer
+    writer -->|Three-line poem| ui
+    writer -->|Poem and style cue| sdxl["Stable Diffusion XL Base 1.0 · hysts/SDXL"]
+    sdxl -->|960 × 640 image| result["Illustrated haiku"]
+    ui -.->|If SDXL fails or times out| backup
+    backup -->|576 × 384 image| result
+    ui -->|Poem| result
 ```
 
 | Stage | Model | Role |
 | --- | --- | --- |
 | Poetry | [OpenVINO Qwen3-1.7B INT4](https://huggingface.co/OpenVINO/Qwen3-1.7B-int4-ov) | Write a short English poem in three lines. The prompt asks for a 5–7–5 syllable pattern, which is not guaranteed. |
-| Illustration | [Hyper-SD SDXL one-step INT8](https://huggingface.co/rupeshs/hyper-sd-sdxl-1-step-openvino-int8) | Combine the original scene, poem and style to render a 576 × 384 image using the [TAESDXL decoder](https://huggingface.co/rupeshs/taesdxl-openvino). |
+| Illustration | [Stable Diffusion XL Base 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) | Render the poem with the original optional Japanese or oil painting style suffix via [hysts/SDXL](https://huggingface.co/spaces/hysts/SDXL). The model runs for 25 steps without the refiner. |
+| Fallback | [Hyper-SD SDXL one-step INT8](https://huggingface.co/rupeshs/hyper-sd-sdxl-1-step-openvino-int8) | Combine the original scene, poem and style to render a 576 × 384 image using the [TAESDXL decoder](https://huggingface.co/rupeshs/taesdxl-openvino). |
 
-The examples are pre-made artwork. They are separate from generation and never substitute for failed requests. If an illustration fails, the app keeps the new poem available to copy. The app checks availability before enabling generation. Waking a sleeping Space, downloading weights and loading models can take longer than a minute. You can explore the examples while it starts. Only one generation runs at a time.
+The SDXL prompt contains the generated poem, which can include details from the scene. Only the Japanese and oil painting styles add a cue. When available, HaiKool uses [Hugging Face’s visitor quota header](https://huggingface.co/docs/hub/spaces-api-endpoints#calling-spaces-from-another-space) to start the rendering job. Otherwise the browser starts it directly. The browser waits up to 24 seconds for the image. If SDXL is unavailable or times out, HaiKool tries Hyper-SD with the same poem. The result identifies fallback images. The single-call Gradio endpoint `/generate_haiku_and_image` continues to run entirely on HaiKool with Hyper-SD.
 
-After submission, the interface waits up to one minute. If a timeout occurs, the scene stays in the editor. Closing the request does not interrupt a model step already running on the server.
+The browser waits up to one minute after submission. If both renderers fail, you can still copy the poem. The scene stays in the editor. A timeout ends the browser wait and a running model step may finish afterwards. Cold starts can take longer. The examples remain available during startup and never replace a failed generation.
 
 ## Run locally
 

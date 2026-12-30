@@ -11,6 +11,68 @@ VERSE = "A single ripple—\nthe boatman pulls the red sun\ninto a thin line."
 
 
 class GenerationTests(unittest.TestCase):
+    def setUp(self):
+        state = patch.object(g, "_model_state", "ready")
+        state.start()
+        self.addCleanup(state.stop)
+
+    def test_sdxl_path_only_runs_the_writer_here(self):
+        with (
+            patch.object(g, "write_haiku", return_value=VERSE) as writer,
+            patch.object(g, "_artist") as artist,
+        ):
+            poem, job = g.compose("A lake", "Japanese")
+            self.assertEqual(poem, VERSE)
+            self.assertEqual(job["data"][0], VERSE + ", in Japanese art style")
+            artist.assert_not_called()
+            image = g.illustrate_local("A lake", VERSE, "Japanese")
+            writer.assert_called_once_with("A lake")
+            self.assertIs(image, artist.return_value.draw.return_value)
+            self.assertIn("boatman", artist.return_value.draw.call_args.args[0])
+
+    def test_original_sdxl_prompts_and_visitor_quota(self):
+        for style, suffix in (
+            ("default", ""),
+            ("Japanese", ", in Japanese art style"),
+            ("oil painting", ", in the style of an oil painting"),
+        ):
+            with patch.object(g.httpx, "post") as submit:
+                submit.return_value.json.return_value = {"event_id": "job1"}
+                job = g._sdxl_job(VERSE, style, "visitor")
+                self.assertEqual(job, {"event_id": "job1"})
+                request = submit.call_args.kwargs
+                self.assertEqual(request["headers"], {"x-ip-token": "visitor"})
+                self.assertFalse(request["follow_redirects"])
+                self.assertEqual(request["json"]["data"][0], VERSE + suffix)
+                self.assertIs(request["json"]["data"][-1], False)
+
+    def test_sdxl_timeout_preserves_poem_and_does_not_resubmit(self):
+        with (
+            patch.object(
+                g.httpx, "post", side_effect=g.httpx.ReadTimeout("timeout")
+            ) as submit,
+            patch.object(g, "write_haiku", return_value=VERSE),
+            self.assertLogs(g.LOG),
+        ):
+            self.assertEqual(g.compose("Lake", "default", "visitor"), (VERSE, {}))
+            submit.assert_called_once()
+
+    def test_writer_works_if_local_illustrator_fails_to_load(self):
+        with (
+            patch.object(g, "_writer"),
+            patch.object(g, "_artist", side_effect=RuntimeError),
+            self.assertLogs(g.LOG),
+        ):
+            g.warm_up()
+            self.assertEqual(g.availability(), "ready")
+
+    def test_invalid_fallback_input_never_starts_inference(self):
+        with patch.object(g, "_artist") as artist:
+            for poem in ("", None, "A" * 301):
+                with self.assertRaises(ValueError):
+                    g.illustrate_local("Lake", poem, "Japanese")
+            artist.assert_not_called()
+
     def test_startup_and_busy_never_queue_a_second_generation(self):
         with patch.object(g, "_model_state", "loading"):
             self.assertEqual(g.availability(), "loading")

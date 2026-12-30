@@ -1,8 +1,8 @@
+import json
 import os
 from base64 import b64encode
 from html import escape
 from pathlib import Path
-from threading import Thread
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "180")
@@ -11,7 +11,7 @@ os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
 
 import gradio as gr
 
-from generation import availability, create, warm_up
+from generation import availability, compose, create, illustrate_local, warm_up
 
 
 class HaikuGenerator:
@@ -20,6 +20,12 @@ class HaikuGenerator:
         if availability() != "ready":
             raise gr.Error("The generator is warming up or in use.")
         return create(prompt, style)
+
+    @staticmethod
+    def compose_haiku(prompt, style, request: gr.Request):
+        poem, job = compose(prompt, style, request.headers.get("x-ip-token"))
+        # Gradio 4's simple SSE endpoint cannot serialize gr.JSON outputs.
+        return poem, json.dumps(job)
 
     def gradio_interface(self):
         root = Path(__file__).resolve().parent
@@ -38,7 +44,11 @@ class HaikuGenerator:
             title="HaiKool · Illustrated haiku",
             theme=gr.themes.Base(font="sans-serif", font_mono="monospace"),
             css=css,
-            js=str(root / "studio.js"),
+            # Gradio embeds an expression and rejects a trailing semicolon.
+            js=(root / "studio.js")
+            .read_text(encoding="utf-8")
+            .strip()
+            .removesuffix(";"),
             analytics_enabled=False,
             delete_cache=(3600, 3600),
         ) as demo:
@@ -54,6 +64,9 @@ class HaikuGenerator:
                 generate_button = gr.Button("Generate Haiku and Image")
                 haiku_output = gr.Textbox(label="Generated Haiku", interactive=False)
                 image_output = gr.Image()
+                job = gr.Textbox(label="Illustration job")
+                write_button = gr.Button("Write haiku")
+                draw_button = gr.Button("Illustrate on this Space")
                 check = gr.Button("Check availability")
                 status = gr.Textbox(label="Status")
 
@@ -65,6 +78,20 @@ class HaikuGenerator:
                 api_name="availability",
             )
 
+            write_button.click(
+                self.compose_haiku,
+                inputs=[prompt, style],
+                outputs=[haiku_output, job],
+                api_name="compose",
+                concurrency_limit=None,
+            )
+            draw_button.click(
+                illustrate_local,
+                inputs=[prompt, haiku_output, style],
+                outputs=[image_output],
+                api_name="illustrate_local",
+                concurrency_limit=None,
+            )
             for event in (generate_button.click, prompt.submit):
                 event(
                     self.generate_haiku_and_image,
@@ -75,8 +102,10 @@ class HaikuGenerator:
                 )
 
         demo.queue(max_size=1)
-        Thread(target=warm_up, daemon=True).start()
-        demo.launch(allowed_paths=[str(root / "assets")])
+        # Let Gradio finish its localhost probe before CPU-intensive model loading.
+        demo.launch(allowed_paths=[str(root / "assets")], prevent_thread_lock=True)
+        warm_up()
+        demo.block_thread()
 
 
 if __name__ == "__main__":

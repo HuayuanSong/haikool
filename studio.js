@@ -46,7 +46,7 @@
     get("actions").hidden = !result;
     get("try").hidden = result;
     get("status").textContent = source
-      ? ""
+      ? item.note || ""
       : "The illustration was unavailable. You can still copy your poem.";
   }
   get("prev").onclick = () => show(index - 1);
@@ -104,8 +104,7 @@
   get("save").onclick = () => {
     const link = document.createElement("a");
     link.href = get("image").src;
-    const extension = link.pathname.match(/\.(webp|png|jpe?g)$/i);
-    link.download = "haikool" + (extension ? extension[0] : "");
+    link.download = "haikool." + lastResult.extension;
     link.click();
   };
 
@@ -165,50 +164,104 @@
     if (button.disabled) poll = setTimeout(checkReady, 3500);
   }
 
-  // Hand the prompt to Gradio's queued API and follow this one request.
-  async function generate(prompt, style, signal) {
-    const url = "./call/generate_haiku_and_image";
+  // The same Gradio protocol serves HaiKool and the public SDXL Space.
+  async function call(url, data, signal) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data }),
+      signal,
+    });
+    if (!response.ok) throw new Error("Cannot submit");
+    const { event_id } = await response.json();
+    return follow(url, event_id, signal);
+  }
+
+  async function follow(url, event_id, signal) {
+    if (!event_id) throw new Error("Queue unavailable");
     signal.throwIfAborted();
-    let stream;
+    const stream = new EventSource(url + "/" + encodeURIComponent(event_id));
+    let abort;
     try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: [prompt, style] }),
-        signal,
-      });
-      if (!response.ok) throw new Error("Cannot submit");
-      const { event_id } = await response.json();
-      if (!event_id) throw new Error("Queue unavailable");
       const result = await new Promise((resolve, reject) => {
-        stream = new EventSource(url + "/" + encodeURIComponent(event_id));
         stream.addEventListener("complete", (event) => resolve(event.data));
         stream.onerror = () => reject(new Error("Generation failed"));
-        signal.addEventListener("abort", () => reject(signal.reason), {
-          once: true,
-        });
+        abort = () => reject(signal.reason);
+        signal.addEventListener("abort", abort, { once: true });
       });
-      const [poem, image] = JSON.parse(result);
-      if (typeof poem !== "string" || !poem.trim())
-        throw new Error("Incomplete result");
-      if (!image?.path) return { poem };
-      const src =
-        "./file=" + image.path.split("/").map(encodeURIComponent).join("/");
-      const picture = new Image();
-      picture.src = src;
-      try {
-        await picture.decode();
-      } catch {
-        return { poem };
-      }
-      return {
-        poem,
-        src,
-        alt: "Illustration for " + poem.replace(/\s+/g, " "),
-      };
+      return JSON.parse(result);
     } finally {
-      stream?.close();
+      signal.removeEventListener("abort", abort);
+      stream.close();
     }
+  }
+
+  const sdxl = "https://hysts-sdxl.hf.space/gradio_api";
+  async function stableDiffusion(job, signal) {
+    const endpoint = sdxl + "/call/predict";
+    const [image] = job.event_id
+      ? await follow(endpoint, job.event_id, signal)
+      : await call(endpoint, job.data, signal);
+    const url = new URL(image.url);
+    if (!url.href.startsWith(sdxl + "/file="))
+      throw new Error("Unexpected image URL");
+    return loadPicture(url, signal);
+  }
+
+  async function loadPicture(url, signal) {
+    const response = await fetch(url, {
+      signal,
+      redirect: "error",
+      credentials: "omit",
+    });
+    if (!response.ok) throw new Error("Image unavailable");
+    let blob = await response.blob();
+    // Gradio 4 can serve WebP downloads with a generic binary MIME type.
+    if (
+      blob.type === "application/octet-stream" &&
+      response.url.endsWith(".webp")
+    ) {
+      blob = blob.slice(0, blob.size, "image/webp");
+    }
+    const extension = {
+      "image/webp": "webp",
+      "image/png": "png",
+      "image/jpeg": "jpg",
+    }[blob.type];
+    if (!extension) throw new Error("Unsupported image");
+    const picture = new Image();
+    const src = URL.createObjectURL(blob);
+    try {
+      picture.src = src;
+      await picture.decode();
+      signal.throwIfAborted();
+      return { src, extension };
+    } catch (error) {
+      URL.revokeObjectURL(src);
+      throw error;
+    }
+  }
+
+  async function illustrate(prompt, poem, style, job, signal) {
+    try {
+      // Leave time for the CPU if the public GPU queue stalls.
+      const budget = AbortSignal.any([signal, AbortSignal.timeout(24000)]);
+      if (job?.event_id || job?.data) return await stableDiffusion(job, budget);
+    } catch {
+      signal.throwIfAborted();
+    }
+    const [image] = await call(
+      "./call/illustrate_local",
+      [prompt, poem, style],
+      signal,
+    );
+    if (!image?.path) throw new Error("No local illustration");
+    const url =
+      "./file=" + image.path.split("/").map(encodeURIComponent).join("/");
+    const picture = await loadPicture(url, signal);
+    picture.note =
+      "Stable Diffusion XL was unavailable. Illustrated with Hyper-SD.";
+    return picture;
   }
 
   form.onsubmit = async (event) => {
@@ -233,29 +286,43 @@
         Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
       get("create").querySelector("span").textContent = "Creating… " + time;
     }, 1000);
-    let success = false;
+    let poem;
     const controller = new AbortController();
     const deadline = new Promise((_, reject) => {
       controller.signal.onabort = () => reject(controller.signal.reason);
     });
     const timer = setTimeout(() => controller.abort(), 59500);
     try {
-      lastResult = await Promise.race([
-        generate(prompt, style, controller.signal),
+      const [text, jobJson] = await Promise.race([
+        call("./call/compose", [prompt, style], controller.signal),
         deadline,
       ]);
-      show(examples.length);
-      success = true;
+      if (typeof text !== "string" || !text.trim())
+        throw new Error("Incomplete haiku");
+      poem = text;
+      if (lastResult?.src) URL.revokeObjectURL(lastResult.src);
+      lastResult = {
+        poem,
+        alt: "Illustration for " + poem.replace(/\s+/g, " "),
+      };
+      const picture = await Promise.race([
+        illustrate(prompt, poem, style, JSON.parse(jobJson), controller.signal),
+        deadline,
+      ]);
+      Object.assign(lastResult, picture);
     } catch {
-      get("error").textContent = controller.signal.aborted
-        ? "This request reached the one-minute limit. Your scene is still here."
-        : "We couldn’t finish this haiku. Your scene is still here. Please try again.";
-      get("error").hidden = false;
+      if (!poem) {
+        get("error").textContent = controller.signal.aborted
+          ? "This request reached the one-minute limit. Your scene is still here."
+          : "We couldn’t finish this haiku. Your scene is still here. Please try again.";
+        get("error").hidden = false;
+      }
     } finally {
       clearInterval(clock);
       clearTimeout(timer);
       busy(false);
-      if (success) {
+      if (poem) {
+        show(examples.length);
         get(lastResult.src ? "open" : "copy").focus({ preventScroll: true });
         if (
           output.getBoundingClientRect().bottom > innerHeight ||
@@ -272,4 +339,4 @@
   show(0);
   checkReady();
   app.dataset.ready = "true";
-}
+};
