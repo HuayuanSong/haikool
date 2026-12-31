@@ -4,6 +4,10 @@
 
 Describe a scene, choose **5–7–5** or **7–13–7** syllables per line, and pick an illustration style. You can also browse three examples, reuse a prompt, or choose **Surprise me**. Copy the finished poem or download the illustration as a WebP image.
 
+**15-second demo** · Watch HaiKool turn a sunrise scene on a lake into a 5–7–5 haiku and a Japanese-style illustration. The demo uses Qwen3 and Hyper-SD, with generation sped up.
+
+https://github.com/user-attachments/assets/93b54c8e-cffe-455f-ab0b-8db5ca712b62
+
 ## How it works
 
 HaiKool pairs Qwen3 with Stable Diffusion XL Base 1.0. The web app coordinates both steps with Gradio. No paid inference API or Hugging Face token is required.
